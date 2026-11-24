@@ -94,6 +94,13 @@ def expected_commit(image):
     return m.group(1) if m else None
 
 
+def expected_release(image):
+    """The version in a release build name (...-en_US-11.0.0-beta.0.uf2), or None."""
+    m = re.search(r"-[a-z]{2}_[A-Z]{2}-(\d+\.\d+\.\d+(?:-[a-z]+\.\d+)?)\.(uf2|bin)$",
+                  os.path.basename(image))
+    return m.group(1) if m else None
+
+
 def _uf2_blocks(path):
     with open(path, "rb") as f:
         blob = f.read()

@@ -135,7 +135,8 @@ def ensure_firmware(config, b):
     except farmlib.FarmError:
         running = None
     if (not config.getoption("flash_force") and not erase and last.get("sha256") == sha
-            and running and running == last.get("version")):
+            and running and running == last.get("version")
+            and flash.expected_release(image) in (None, running)):
         rec.update(action="unchanged", version=running, seconds=0.0)
         return rec
     log = []
@@ -164,7 +165,9 @@ def ensure_firmware(config, b):
         if "settings.toml" in written and "wifi" in b.caps:
             hard_reset(b)  # the supervisor read settings.toml before it was back
     commit = flash.expected_commit(image)
-    if commit and ("g" + commit) not in (version or ""):
+    release = flash.expected_release(image)
+    if ((commit and ("g" + commit) not in (version or ""))
+            or (release and version != release)):
         config.cpr_down[b.name] = "flashed %s but boot_out.txt reports %s" % (rec["image"], version)
         rec["action"] = "wrong-version"
         return rec
