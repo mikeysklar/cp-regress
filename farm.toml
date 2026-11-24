@@ -138,57 +138,57 @@ flash = { method = "uf2" }
 wiring = {}
 
 [[board]]
-name = "metro_m7_zephyr"
-board_id = "adafruit_metro_m7_airlift_zephyr"
+name = "metro_m7"
+board_id = "metro_m7_1011"
 usb = "3-6.3.1.3"
-port = "zephyr"
+port = "mimxrt10xx"
 caps = ["native_usb", "uf2", "reset_ok"]
 power = { r = 30, w = 500, settle = 15 }
-notes = "Metro M7 iMX RT1011 AirLift on the zephyr-cp build (also z_metro_m7_airlift in farm-zephyr.toml). J-Link at 3-6.3.1.4."
+notes = "Metro M7 iMX RT1011 AirLift, regular mimxrt10xx build (farm-zephyr.toml has the zephyr-cp one as z_metro_m7_airlift). J-Link at 3-6.3.1.4."
 flash = { method = "uf2" }
 wiring = {}
 
 [[board]]
-name = "pico_zephyr"
-board_id = "raspberrypi_rpi_pico_zephyr"
+name = "pico"
+board_id = "raspberry_pi_pico"
 usb = "3-6.2.4"
-port = "zephyr"
+port = "raspberrypi"
 caps = ["native_usb", "uf2", "reset_ok"]
 power = { r = 30, w = 500, settle = 12 }
-notes = "zephyr-cp build, as in farm-zephyr.toml. Added for the 11.0.0-beta.0 run (2026-11-24)."
+notes = "Regular raspberrypi build; farm-zephyr.toml has the zephyr-cp one. Added 2026-11-24."
 flash = { method = "uf2" }
 wiring = {}
 
 [[board]]
-name = "pico_w_zephyr"
-board_id = "raspberrypi_rpi_pico_w_zephyr"
+name = "pico_w"
+board_id = "raspberry_pi_pico_w"
 usb = "3-6.2.1"
-port = "zephyr"
-caps = ["native_usb", "uf2", "reset_ok"]
+port = "raspberrypi"
+caps = ["native_usb", "uf2", "wifi", "reset_ok"]
 power = { r = 30, w = 500, settle = 12 }
-notes = "zephyr-cp build, as in farm-zephyr.toml. Added for the 11.0.0-beta.0 run (2026-11-24)."
+notes = "Regular raspberrypi build; farm-zephyr.toml has the zephyr-cp one. Added 2026-11-24."
 flash = { method = "uf2" }
 wiring = {}
 
 [[board]]
-name = "pico2_zephyr"
-board_id = "raspberrypi_rpi_pico2_zephyr"
+name = "pico2"
+board_id = "raspberry_pi_pico2"
 usb = "3-6.2.3"
-port = "zephyr"
+port = "raspberrypi"
 caps = ["native_usb", "uf2", "reset_ok"]
 power = { r = 30, w = 500, settle = 12 }
-notes = "zephyr-cp build, as in farm-zephyr.toml. Added for the 11.0.0-beta.0 run (2026-11-24)."
+notes = "Regular raspberrypi build; farm-zephyr.toml has the zephyr-cp one. Added 2026-11-24."
 flash = { method = "uf2" }
 wiring = {}
 
 [[board]]
-name = "pico2_w_zephyr"
-board_id = "raspberrypi_rpi_pico2_w_zephyr"
+name = "pico2_w"
+board_id = "raspberry_pi_pico2_w"
 usb = "3-6.2.2"
-port = "zephyr"
-caps = ["native_usb", "uf2", "reset_ok"]
+port = "raspberrypi"
+caps = ["native_usb", "uf2", "wifi", "reset_ok"]
 power = { r = 30, w = 500, settle = 12 }
-notes = "zephyr-cp build, as in farm-zephyr.toml. Added for the 11.0.0-beta.0 run (2026-11-24)."
+notes = "Regular raspberrypi build; farm-zephyr.toml has the zephyr-cp one. Added 2026-11-24."
 flash = { method = "uf2" }
 wiring = {}
 
