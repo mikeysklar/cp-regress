@@ -10,6 +10,8 @@ farm.toml `flash.method` picks the path:
            esptool call, then copy the .uf2 to the bootloader drive (ESP32-S2, S3)
   swd      openocd through the board's CMSIS-DAP probe; a .uf2 is split into its contiguous
            runs first, because the nRF52840 image has a gap (M0, M4, nRF52840, STM32F405)
+  esp_bin  1200-baud touch into ROM download mode, then ONE esptool call writes the merged .bin
+           at 0x0 (MagTag, ESP32-P4X: boards with no tinyuf2, or where a merged .bin is simpler)
 
 Every path ends the same way: wait for CIRCUITPY, then confirm the board id from boot_out.txt.
 flash() returns a FlashResult with per-phase timings, after Brent's FlashState
@@ -38,7 +40,7 @@ from farmlib import FarmError
 
 OPENOCD = "/usr/bin/openocd"
 ESPTOOL = os.path.expanduser("~/esptool-venv/bin/esptool")
-ESP_ROM_PIDS = ("0002", "0009", "1001")  # S2 ROM, S3 DFU, S3 USB-JTAG
+ESP_ROM_PIDS = ("0002", "0009", "1001", "0012")  # S2 ROM, S3 DFU, S3 USB-JTAG, P4 USB-OTG ROM
 OCD_QUIET = ["-c", "gdb_port disabled", "-c", "tcl_port disabled", "-c", "telnet_port disabled"]
 UF2_MAGIC0, UF2_MAGIC1, UF2_MAGICEND = 0x0A324655, 0x9E5D5157, 0x0AB16F30
 UF2_FLAG_NOFLASH, UF2_FLAG_FAMILY = 0x00001000, 0x00002000
@@ -81,7 +83,8 @@ def find_image(fw_dir, board):
     hits = [p for p in glob.glob(os.path.join(fw_dir, "*"))
             if re.search(r"(^|-)%s-" % re.escape(board.board_id), os.path.basename(p))]
     by_ext = {os.path.splitext(p)[1]: p for p in sorted(hits)}
-    order = (".bin", ".uf2") if board.flash.get("bin_base") else (".uf2", ".bin")
+    order = ((".bin", ".uf2") if board.flash.get("bin_base") or board.flash.get("method") == "esp_bin"
+             else (".uf2", ".bin"))
     for ext in order:
         if ext in by_ext:
             return by_ext[ext]
@@ -539,6 +542,10 @@ def erase_refusal(board, image):
         if cfg.get("chip") not in ESP_BOOTLOADER_OFFSETS:
             return "esp: unknown chip %r" % cfg.get("chip")
         return None
+    if method == "esp_bin":
+        if cfg.get("chip") not in ESP_BOOTLOADER_OFFSETS:
+            return "esp: unknown chip %r" % cfg.get("chip")
+        return None  # write-flash --erase-all: the merged .bin rewrites everything from 0x0
     if method == "swd":
         base = cfg.get("app_base")
         base = int(base, 0) if base else SWD_APP_BASE.get(cfg.get("target"))
@@ -786,6 +793,50 @@ def flash_esp_uf2(board, image, log, ph, erase=False):
     return er
 
 
+def flash_esp_bin(board, image, log, ph, erase=False):
+    """Touch into ROM download mode on the board's own USB, then ONE esptool call writes the
+    merged .bin at 0x0 and watchdog-resets into it. erase adds --erase-all (CIRCUITPY too)."""
+    cfg = board.flash
+    if not image.endswith(".bin"):
+        raise FarmError("%s: esp_bin needs the merged .bin, got %s"
+                        % (board.name, os.path.basename(image)))
+    esp_check_combined_image(image, cfg["chip"])
+    with ph("enter_bootloader_s"):
+        if _idproduct(board) not in ESP_ROM_PIDS:
+            if not board.touch1200():
+                raise FarmError("%s: no tty for the 1200-baud touch" % board.name)
+            end = time.time() + 30
+            while time.time() < end and _idproduct(board) not in ESP_ROM_PIDS:
+                time.sleep(0.2)
+        if _idproduct(board) not in ESP_ROM_PIDS:
+            raise FarmError("%s: not in ROM download mode after the touch (idProduct %s)"
+                            % (board.name, _idproduct(board)))
+        # The tty symlink appears after idProduct flips; esptool with an empty port fails fast.
+        end = time.time() + 15
+        while time.time() < end and not board.tty():
+            time.sleep(0.2)
+    # ONE esptool call per download-mode entry: a second one talks to CircuitPython.
+    cmd = [ESPTOOL, "--chip", cfg["chip"], "--port", board.tty() or "", "--baud", "921600",
+           "--before", "no-reset", "--after", cfg.get("after", "watchdog-reset"), "write-flash"]
+    if erase:
+        cmd.append("--erase-all")
+    cmd += ["0x0", image]
+    with ph("write_s"):
+        r = _run(cmd, 900, log)
+    er = None
+    if erase:
+        er = EraseResult(done=r.returncode == 0, method="esptool write-flash --erase-all",
+                         region="whole chip", command=cmd, output=_tail(r))
+    if r.returncode != 0:
+        e = FarmError("%s: esptool write-flash failed: %s" % (board.name, _tail(r, 3)))
+        e.erase = er
+        raise e
+    if board.wait_ready(timeout=30) is None:
+        log("not back after esptool's reset; power cycling (native USB has no RTS reset)")
+        board.power_cycle(wait=False)
+    return er
+
+
 def _openocd(board, speed, cmds, log, timeout=180):
     cfg = board.flash
     cmd = [OPENOCD, "-f", "interface/cmsis-dap.cfg", "-c", "adapter serial %s" % cfg["probe"],
@@ -854,7 +905,8 @@ def swd_reset(board, log=lambda s: None):
     return _openocd(board, speed, ["init", "reset run", "exit"], log, timeout=60).returncode == 0
 
 
-METHODS = {"uf2": flash_uf2, "esp_uf2": flash_esp_uf2, "swd": flash_swd}
+METHODS = {"uf2": flash_uf2, "esp_uf2": flash_esp_uf2, "esp_bin": flash_esp_bin,
+           "swd": flash_swd}
 
 
 def flash(board, image, log=print, erase=False):
