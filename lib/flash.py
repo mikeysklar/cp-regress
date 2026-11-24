@@ -908,7 +908,10 @@ def flash(board, image, log=print, erase=False):
         if ready is None:
             raise FarmError("%s: CIRCUITPY did not come back after flashing" % board.name)
         with ph("ready_s"):
-            res.version = board.version()  # mount() already refused a drive with a different id
+            # The board's own read: the host mount can still serve the pre-flash boot_out.txt
+            # (M4 and STM32F405 on the 11.0.0-beta.0 run). mount() already checked the board id.
+            m = re.search(r"Adafruit CircuitPython (\S+)", board.fresh_boot_out())
+            res.version = m.group(1) if m else None
     finally:
         res.total_s = time.monotonic() - t0
     log("%s: %s in %.1f s (%s)" % (board.name, res.version, res.total_s,
