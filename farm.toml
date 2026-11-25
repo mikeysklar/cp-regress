@@ -224,6 +224,17 @@ flash = { method = "esp_bin", chip = "esp32p4" }
 wiring = {}
 
 [[board]]
+name = "trinket_m0"
+board_id = "trinket_m0"
+usb = "3-3.1.1"
+port = "atmel-samd"
+caps = ["native_usb", "uf2", "small"]
+power = { r = 30, w = 500, settle = 12 }
+notes = "SAMD21E18, non-Express (no SPI flash). Added 2026-11-24 for the M0 heap A/B."
+flash = { method = "uf2" }
+wiring = {}
+
+[[board]]
 name = "metro_esp32p4"
 board_id = "adafruit_metro_esp32p4"
 usb = "3-3.1.2"
