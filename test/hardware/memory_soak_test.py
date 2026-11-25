@@ -33,6 +33,17 @@ gc.collect()
 mem_free_start = gc.mem_free()
 metric("mem_free_start", mem_free_start, "bytes", better="higher")
 
+# One warm-up pass before the leak baseline. The first pass holds ~4 KB that later passes
+# reuse (stale stack slots keep its buffers alive), which is not a leak.
+alloc_set = []
+for size in [10, 50, 100, 500]:
+    alloc_set.append([0] * size)
+    alloc_set.append("x" * size)
+    alloc_set.append(bytearray(size))
+alloc_set = None
+gc.collect()
+leak_base = gc.mem_free()
+
 samples = []
 alloc_errors = 0
 t_start = time.monotonic()
@@ -58,7 +69,7 @@ check("alloc_memory", alloc_errors == 0, "MemoryError in %d loop passes" % alloc
 # Leak detection: final within 2% or 2 KB of start
 gc.collect()
 mem_free_final = gc.mem_free()
-leak_bytes = mem_free_start - mem_free_final
+leak_bytes = leak_base - mem_free_final
 max_leak = max(2000, int(mem_free_start * 0.02))
 check("leak_detection", leak_bytes <= max_leak,
       "leak=%d bytes (max %d), samples=%s" % (leak_bytes, max_leak, samples[:12]), leak_bytes)
