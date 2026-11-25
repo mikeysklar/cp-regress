@@ -307,7 +307,8 @@ ESP_IMAGE_MAGIC = 0xE9
 ESP_TYPE_APP = 0x00
 ESP_SUBTYPE_FACTORY = 0x00  # tinyuf2's "uf2" partition; CircuitPython goes in ota_0
 ESP_BOOTLOADER_OFFSETS = {"esp32": 0x1000, "esp32s2": 0x1000, "esp32s3": 0x0, "esp32c3": 0x0,
-                          "esp32c6": 0x0, "esp32h2": 0x0, "esp32c5": 0x2000, "esp32p4": 0x2000}
+                          "esp32c6": 0x0, "esp32h2": 0x0, "esp32c5": 0x2000, "esp32p4": 0x2000,
+                          "esp32s31": 0x2000}
 
 
 @dataclass(frozen=True)
@@ -794,9 +795,40 @@ def flash_esp_uf2(board, image, log, ph, erase=False):
 
 
 def flash_esp_bin(board, image, log, ph, erase=False):
-    """Touch into ROM download mode on the board's own USB, then ONE esptool call writes the
-    merged .bin at 0x0 and watchdog-resets into it. erase adds --erase-all (CIRCUITPY too)."""
+    """Get into ROM download mode, then ONE esptool call writes the merged .bin at 0x0 and resets
+    into it. erase adds --erase-all (CIRCUITPY too).
+
+    enter = "touch" (default): 1200-baud touch on the board's own native USB.
+    enter = "reset": the tty is a USB-Serial-JTAG unit or a UART bridge with DTR/RTS, so
+    esptool's own --before default-reset gets there (ESP32-S31 Korvo on its USB-JTAG)."""
     cfg = board.flash
+    if cfg.get("enter") == "reset":
+        esp_check_combined_image(image, cfg["chip"])
+        # esptool_usb: flash through another USB device of the same board (the S31 Korvo-1's
+        # USB-Serial-JTAG) while usb stays the console. Its reset leaves the S31 in download
+        # mode, so such a board is booted afterwards with an RTS pulse on the console bridge.
+        port = board.tty() or ""
+        if cfg.get("esptool_usb"):
+            hits = sorted(glob.glob("/dev/serial/by-path/*usb-0:%s:1.0*"
+                                    % cfg["esptool_usb"].split("-", 1)[1]))
+            if not hits:
+                raise FarmError("%s: no tty at esptool_usb %s" % (board.name, cfg["esptool_usb"]))
+            port = hits[0]
+        after = cfg.get("after", "no-reset" if board.reset == "rts" else "hard-reset")
+        cmd = [ESPTOOL, "--chip", cfg["chip"], "--port", port, "--baud", "921600",
+               "--before", "default-reset", "--after", after,
+               "write-flash"] + (["--erase-all"] if erase else []) + ["0x0", image]
+        with ph("write_s"):
+            r = _run(cmd, 900, log)
+        er = (EraseResult(done=r.returncode == 0, method="esptool write-flash --erase-all",
+                          region="whole chip", command=cmd, output=_tail(r)) if erase else None)
+        if r.returncode != 0:
+            e = FarmError("%s: esptool write-flash failed: %s" % (board.name, _tail(r, 3)))
+            e.erase = er
+            raise e
+        if board.reset == "rts":
+            board.line_reset()
+        return er
     if not image.endswith(".bin"):
         raise FarmError("%s: esp_bin needs the merged .bin, got %s"
                         % (board.name, os.path.basename(image)))

@@ -324,16 +324,18 @@ wiring = {}
 [[board]]
 name = "korvo_esp32s31"
 board_id = "espressif_esp32s31_korvo_1"
-usb = "3-6.3.4.1.1"
+usb = "3-6.3.4.1.4"
 port = "espressif"
 caps = ["reset_ok"]
 fs = "repl"
-# 2026-11-24: moved from the CP2102N on 3-6.4.2 (now a Feather C6) to the Korvo's USB-C, the
-# S31's USB-Serial-JTAG (303a:1001, MAC 1c:29:04:d0:73:be). esptool resets it into ROM there.
+console_baud = 115200
+# 2026-11-24: console is the Korvo's CP2102N (UART0) at 3-6.3.4.1.4; its USB-C is the S31's
+# USB-Serial-JTAG at 3-6.3.4.1.1, used only to flash. esptool's reset there leaves the S31 in
+# download mode (boot:0x4a), so after the flash an RTS pulse on the CP2102N boots it.
 reset = "rts"
 power = { r = 30, w = 500, settle = 15 }
-notes = "ESP32-S31 rev v0.0 on the Korvo's USB-C (USB-Serial-JTAG). No wifi module in this build."
-flash = { method = "esp_bin", chip = "esp32s31", enter = "reset" }
+notes = "ESP32-S31 rev v0.0. Console on the CP2102N (UART0); flashed over its USB-Serial-JTAG. No wifi module in this build."
+flash = { method = "esp_bin", chip = "esp32s31", enter = "reset", esptool_usb = "3-6.3.4.1.1" }
 # build 140 (2026-10-20) sees BOOT pressed on every reset: USER safe mode 4 of 4 without this,
 # 0 of 2 with it. The delay of 0 skips the button wait (supervisor/shared/safe_mode.c).
 settings = { CIRCUITPY_SAFE_MODE_DELAY = 0 }

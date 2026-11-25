@@ -61,7 +61,7 @@ FLASH_METHODS = {
     "uf2": ({}, {"nuke_uf2": "str"}),
     "esp_uf2": ({"chip": "str", "flash_size": "str", "bootloader_offset": "hex",
                  "tinyuf2_offset": "hex", "tinyuf2_dir": "str"}, {}),
-    "esp_bin": ({"chip": "str"}, {"after": "str"}),
+    "esp_bin": ({"chip": "str"}, {"after": "str", "enter": "str", "esptool_usb": "str"}),
     "swd": ({"probe": "str", "target": "str"},
             {"speed": "int", "fast_speed": "int", "rescue_speed": "int", "connect": "str",
              "bin_base": "hex", "app_base": "hex"}),
