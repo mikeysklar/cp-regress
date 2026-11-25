@@ -221,13 +221,17 @@ class Board:
         return devs
 
     def mount_readonly(self):
-        """True when this board's drive is mounted and the mount is read-only."""
+        """True when this board's CIRCUITPY is mounted and the mount is read-only.
+
+        Only the mount holding boot_out.txt counts: a board can expose more LUNs, such as the
+        Fruit Jam's CPSAVES, which is read-only to USB by design."""
         devs = set(self.block_devs())
         try:
             with open("/proc/mounts") as f:
                 for line in f:
-                    dev, _, _, opts = line.split()[:4]
-                    if dev in devs:
+                    dev, mp, _, opts = line.split()[:4]
+                    mp = mp.replace("\\040", " ")
+                    if dev in devs and os.path.isfile(os.path.join(mp, "boot_out.txt")):
                         return "ro" in opts.split(",")
         except OSError:
             pass
