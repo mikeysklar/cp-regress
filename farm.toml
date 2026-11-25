@@ -106,7 +106,9 @@ port = "nordic"
 caps = ["native_usb", "ble", "reset_ok"]
 power = { r = 30, w = 500, settle = 30 }
 notes = "Bootloader is CDC only, no MSC volume. Sets the farm's 30 s floor."
-flash = { method = "swd", probe = "E6647C74034E732F", target = "target/nrf52.cfg", speed = 4000, connect = "halt" }
+# connect "reset halt", not "halt": attaching to a running CircuitPython 11 with a plain halt
+# double-faults the core and the flash algorithm never runs (2026-11-24, alpha.3 over beta.0).
+flash = { method = "swd", probe = "E6647C74034E732F", target = "target/nrf52.cfg", speed = 4000, connect = "reset halt" }
 wiring = {}
 
 [[board]]
