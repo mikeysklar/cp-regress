@@ -81,6 +81,11 @@ power = { r = 30, w = 500, settle = 12 }
 notes = "VBUS cycling does not reset it; tap reset via SWD."
 flash = { method = "swd", probe = "E6647C740349682C", target = "target/atsame5x.cfg", speed = 500, fast_speed = 2000, connect = "halt" }
 wiring = {}
+# VBUS cycling does not reset this board (port stays 0100 power, no re-enumeration; only an
+# SWD reset does), so the power-cycle tests cannot pass here: they failed the same way on
+# 11.0.0-alpha.2 (nightly-20261021-alpha2-farm) and 11.0.0-beta.0 (2026-11-24).
+skip_tests = ["hardware/reset_cycles_test.py::test_power_cycle",
+              "hardware/reset_cycles_test.py::test_no_host_error"]
 
 [[board]]
 name = "metro_m0"
@@ -319,15 +324,16 @@ wiring = {}
 [[board]]
 name = "korvo_esp32s31"
 board_id = "espressif_esp32s31_korvo_1"
-usb = "3-6.4.2"
+usb = "3-6.3.4.1.1"
 port = "espressif"
 caps = ["reset_ok"]
 fs = "repl"
-console_baud = 115200
-# Cutting the CP2102N's port does not reset the board (powered elsewhere); RTS does.
+# 2026-11-24: moved from the CP2102N on 3-6.4.2 (now a Feather C6) to the Korvo's USB-C, the
+# S31's USB-Serial-JTAG (303a:1001, MAC 1c:29:04:d0:73:be). esptool resets it into ROM there.
 reset = "rts"
 power = { r = 30, w = 500, settle = 15 }
-notes = "Console on the CP2102N (UART0). No wifi module in this build."
+notes = "ESP32-S31 rev v0.0 on the Korvo's USB-C (USB-Serial-JTAG). No wifi module in this build."
+flash = { method = "esp_bin", chip = "esp32s31", enter = "reset" }
 # build 140 (2026-10-20) sees BOOT pressed on every reset: USER safe mode 4 of 4 without this,
 # 0 of 2 with it. The delay of 0 skips the button wait (supervisor/shared/safe_mode.c).
 settings = { CIRCUITPY_SAFE_MODE_DELAY = 0 }
