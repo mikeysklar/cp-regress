@@ -219,6 +219,21 @@ flash = { method = "esp_bin", chip = "esp32p4" }
 wiring = {}
 
 [[board]]
+name = "metro_esp32p4"
+board_id = "adafruit_metro_esp32p4"
+usb = "3-3.1.2"
+port = "espressif"
+caps = ["native_usb", "reset_ok"]
+power = { r = 80, w = 300, settle = 15 }
+# No flash method: silicon v0.1, whose ROM USB-Serial-JTAG downloader is broken, so it only
+# flashes over the CP2102 on JUART0 (3-3.1.4). DTR/RTS are not wired to BOOT/RESET: hold BOOT,
+# tap RESET, release BOOT, then one esptool call with --before no-reset --after watchdog-reset.
+# ModemManager probes new ttys and the ROM locks onto the first port that talks, so start
+# esptool with --connect-attempts 0 BEFORE pressing the buttons (worked 2026-11-24).
+notes = "Metro ESP32-P4, flashed by hand over its CP2102 (3-3.1.4). 11.0.0-beta.0 on 2026-11-24."
+wiring = {}
+
+[[board]]
 name = "metro_esp32s3"
 board_id = "adafruit_metro_esp32s3"
 usb = "3-3.3.4.3"
