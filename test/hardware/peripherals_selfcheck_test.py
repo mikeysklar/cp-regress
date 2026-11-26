@@ -44,7 +44,10 @@ if busio and hasattr(board, "SCL") and hasattr(board, "SDA"):
         bus.deinit()
     except RuntimeError as e:
         msg = str(e)
-        if "pull up" in msg.lower():
+        if "device tree" in msg:
+            # zephyr-cp builds buses from the device tree only; board.I2C() is checked below
+            skip("i2c_construct", "zephyr-cp: " + msg)
+        elif "pull up" in msg.lower():
             check("i2c_pullup_err", True, msg)
         else:
             check("i2c_construct", False, msg)
@@ -114,6 +117,11 @@ if busio and hasattr(board, "SCK") and hasattr(board, "MOSI"):
         spi = busio.SPI(board.SCK, MOSI=board.MOSI)
         check("spi_mosi_only", True, "SPI(SCK, MOSI=...) constructed")
         spi.deinit()
+    except NotImplementedError as e:
+        if "device tree" in str(e):
+            skip("spi_mosi_only", "zephyr-cp: %s" % e)
+        else:
+            check("spi_mosi_only", False, "NotImplementedError: %s" % e)
     except Exception as e:
         check("spi_mosi_only", False, "%s: %s" % (type(e).__name__, e))
 else:

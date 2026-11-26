@@ -60,6 +60,9 @@ class FakeBoard:
     def version(self):
         return "11.0.0-alpha.1-87-g29e9b60846"
 
+    def fresh_boot_out(self):
+        return "Adafruit CircuitPython %s on 2026-01-01; Fake with fake\n" % self.version()
+
     def touch1200(self):
         self.calls.append("touch1200")
         return True
@@ -118,15 +121,23 @@ FARM_TABLE = {
     "feather_nrf52840": (0x26000, False),      # never: SoftDevice and bootloader
     "metro_esp32s2": (None, True),             # ROM path, tinyuf2 rewritten in the same call
     "metro_rp2350": (0x10000000, False),
+    "fruit_jam": (0x10000000, False),
+    "metro_m7_zephyr": (None, False),          # uf2 drive copy, no erase path
+    "pico": (0x10000000, False),
+    "pico_w": (0x10000000, False),
+    "pico2": (0x10000000, False),
+    "pico2_w": (0x10000000, False),
+    "magtag": (None, True),                    # esp_bin: write-flash --erase-all from 0x0
+    "esp32p4x_ev": (None, True),
+    "trinket_m0": (0x2000, False),             # uf2 drive copy, no erase path
+    "metro_esp32p4": (None, False),            # no flash method yet
     "metro_esp32s3": (None, True),
     "feather_stm32f405": ("bin", True),        # ROM bootloader; bank 0 from 0x08000000
-    # dev hub boards: no flash method yet, so never erased
-    "feather_esp32_v2": (None, False),
-    "esp32c5_devkitc": (None, False),
-    "korvo_esp32s31": (None, False),
-    "p4gpio": (None, False),
-    "nrf54lm20dk": (None, False),
-    "siwx917_dk2605a": (None, False),
+    "esp32c5_devkitc": (None, False),          # no flash method yet
+    "korvo_esp32s31": (None, True),            # esp_bin
+    "p4gpio": (None, False),                   # no flash method yet
+    "metro_ch32v407": (None, False),           # uf2 drive copy, no erase path
+    "metro_ch32v467": (None, False),
 }
 
 
@@ -307,6 +318,7 @@ def test_nrf_flash_never_erases(no_tools, tmp_path):
     monkey_ready = FakeBoard("x", "x", {})
     board.wait_ready = monkey_ready.wait_ready
     board.version = monkey_ready.version
+    board.fresh_boot_out = monkey_ready.fresh_boot_out
     board.ttys = lambda: []
     res = flash.flash(board, write_uf2(tmp_path / "x.uf2", 0x26000, nblocks=4),
                       log=lambda m: None, erase=True)
