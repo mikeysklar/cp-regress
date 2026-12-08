@@ -438,8 +438,13 @@ usb = "3-6.4.1"
 port = "espressif"
 caps = ["native_usb", "uf2", "wifi", "ble", "reset_ok"]
 power = { r = 80, w = 300, settle = 15 }
-notes = "MEMENTO (ESP32-S3 camera), tinyuf2. Added 2026-12-07 for the 11.0.0 release run."
-flash = { method = "uf2" }
+notes = "MEMENTO (ESP32-S3 camera). Added 2026-12-07 for the 11.0.0 release run."
+# The 1200-baud touch lands in ROM download mode (303a:0009), not tinyuf2, though the partition
+# table has a uf2 slot at 0x2d0000 (seen 2026-12-07 on 11.0.0-beta.0-70). esp_bin writes and
+# verifies the merged .bin, but the board then boots tinyuf2 0.35.0 (CAMERABOOT, 239a:0117), so
+# flash() reports CIRCUITPY never came back. Copying the .uf2 to CAMERABOOT finishes it.
+# Neither method works alone yet: flash by hand and run without --firmware.
+flash = { method = "esp_bin", chip = "esp32s3" }
 wiring = {}
 
 # Example wiring once jumpers are added (uncomment and adjust per board):
