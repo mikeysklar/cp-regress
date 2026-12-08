@@ -122,7 +122,7 @@ FARM_TABLE = {
     "metro_esp32s2": (None, True),             # ROM path, tinyuf2 rewritten in the same call
     "metro_rp2350": (0x10000000, False),
     "fruit_jam": (0x10000000, False),
-    "metro_m7_zephyr": (None, False),          # uf2 drive copy, no erase path
+    "metro_m7_1011": (0x6000C000, False),      # uf2 drive copy (tinyuf2), no erase path
     "pico": (0x10000000, False),
     "pico_w": (0x10000000, False),
     "pico2": (0x10000000, False),
@@ -138,6 +138,8 @@ FARM_TABLE = {
     "p4gpio": (None, False),                   # no flash method yet
     "metro_ch32v407": (None, False),           # uf2 drive copy, no erase path
     "metro_ch32v467": (None, False),
+    "feather_rp2040_rfm": (0x10000000, False),
+    "memento": (None, True),                   # esp_bin: write-flash --erase-all from 0x0
 }
 
 
